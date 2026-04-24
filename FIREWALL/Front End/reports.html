@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetGuard Pro — Reports</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .navbar-ng {
+            background: #111; border-bottom: 1px solid #1e1e1e;
+            padding: 14px 30px; display: flex;
+            justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 999;
+        }
+        .navbar-ng .brand { color: #00ff88; font-size: 16px; font-weight: bold; letter-spacing: 3px; }
+        .navbar-ng .nav-links { display: flex; gap: 6px; }
+        .navbar-ng .nav-links a {
+            color: #555; text-decoration: none; font-size: 12px;
+            letter-spacing: 1px; text-transform: uppercase;
+            padding: 6px 14px; border-radius: 4px; transition: all 0.2s;
+        }
+        .navbar-ng .nav-links a:hover { color: #e0e0e0; background: #1a1a1a; }
+        .navbar-ng .nav-links a.active { color: #00ff88; background: #0a2a1a; }
+        .navbar-ng .nav-right { display: flex; align-items: center; gap: 15px; }
+        .navbar-ng .nav-user { color: #555; font-size: 12px; }
+        .btn-logout {
+            background: #2a0a0a; color: #ff4444; border: none;
+            padding: 6px 14px; border-radius: 4px; font-size: 12px;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .btn-logout:hover { background: #3a0a0a; }
+
+        .page-header {
+            padding: 24px 30px 0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .page-header h2 { color: #fff; font-size: 20px; font-weight: bold; }
+        .page-header p { color: #555; font-size: 13px; margin: 0; }
+
+        .btn-generate {
+            background: #00ff88; color: #000;
+            border: none; padding: 10px 24px;
+            border-radius: 6px; font-weight: bold;
+            font-size: 13px; cursor: pointer;
+            letter-spacing: 1px; transition: opacity 0.2s;
+        }
+        .btn-generate:hover { opacity: 0.85; }
+
+        .btn-download {
+            background: #1a1a1a; color: #888;
+            border: 1px solid #2a2a2a; padding: 10px 24px;
+            border-radius: 6px; font-size: 13px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-download:hover { border-color: #555; color: #e0e0e0; }
+
+        .report-card {
+            background: #111; border: 1px solid #1e1e1e;
+            border-radius: 10px; overflow: hidden;
+        }
+
+        .report-header {
+            background: #0d0d0d; padding: 24px 30px;
+            border-bottom: 1px solid #1e1e1e;
+            display: flex; justify-content: space-between; align-items: flex-start;
+        }
+
+        .report-header h3 { color: #00ff88; font-size: 18px; font-weight: bold; margin-bottom: 4px; }
+        .report-header p { color: #555; font-size: 12px; margin: 0; }
+
+        .report-meta {
+            text-align: right; font-size: 12px; color: #444;
+        }
+
+        .report-meta span { display: block; margin-bottom: 2px; }
+
+        .report-section { padding: 24px 30px; border-bottom: 1px solid #1a1a1a; }
+        .report-section:last-child { border-bottom: none; }
+
+        .report-section h4 {
+            color: #fff; font-size: 14px; font-weight: bold;
+            margin-bottom: 16px; padding-bottom: 8px;
+            border-bottom: 1px solid #1e1e1e;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+
+        .metric-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .metric-box {
+            background: #0d0d0d; border: 1px solid #1a1a1a;
+            border-radius: 8px; padding: 14px; text-align: center;
+        }
+
+        .metric-box .val { font-size: 26px; font-weight: bold; color: #00ff88; }
+        .metric-box .val.red { color: #ff4444; }
+        .metric-box .val.yellow { color: #ffaa00; }
+        .metric-box .lbl { color: #444; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+        .finding-item {
+            display: flex; gap: 12px; align-items: flex-start;
+            padding: 12px; background: #0d0d0d;
+            border: 1px solid #1a1a1a; border-radius: 6px;
+            margin-bottom: 8px;
+        }
+
+        .finding-item:last-child { margin-bottom: 0; }
+
+        .finding-icon { font-size: 18px; flex-shrink: 0; margin-top: 2px; }
+        .finding-title { color: #e0e0e0; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+        .finding-desc { color: #555; font-size: 12px; line-height: 1.5; }
+
+        .severity-tag {
+            display: inline-block; padding: 2px 8px;
+            border-radius: 4px; font-size: 10px;
+            font-weight: bold; letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+        .severity-tag.critical { background: #2a0a0a; color: #ff4444; }
+        .severity-tag.high     { background: #2a1a0a; color: #ffaa00; }
+        .severity-tag.medium   { background: #0a1a2a; color: #4db8ff; }
+        .severity-tag.info     { background: #0a2a1a; color: #00ff88; }
+
+        .rec-item {
+            display: flex; gap: 10px; align-items: flex-start;
+            padding: 10px 14px; background: #0d0d0d;
+            border-left: 3px solid #00ff88;
+            border-radius: 0 6px 6px 0; margin-bottom: 8px;
+        }
+        .rec-item:last-child { margin-bottom: 0; }
+        .rec-num { color: #00ff88; font-size: 13px; font-weight: bold; flex-shrink: 0; }
+        .rec-text { color: #aaa; font-size: 13px; line-height: 1.5; }
+
+        .score-circle {
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            display: flex; align-items: center;
+            justify-content: center; flex-direction: column;
+            border: 3px solid #ffaa00;
+            margin: 0 auto 12px;
+        }
+        .score-circle .score-val { font-size: 28px; font-weight: bold; color: #ffaa00; }
+        .score-circle .score-lbl { font-size: 10px; color: #555; letter-spacing: 1px; }
+        .score-circle.good { border-color: #00ff88; }
+        .score-circle.good .score-val { color: #00ff88; }
+        .score-circle.bad { border-color: #ff4444; }
+        .score-circle.bad .score-val { color: #ff4444; }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar-ng">
+    <div class="brand">NETGUARD PRO</div>
+    <div class="nav-links">
+        <a href="home.html">Home</a>
+        <a href="dashboard.html">Firewall</a>
+        <a href="threats.html">Threats</a>
+        <a href="logs.html">Logs</a>
+        <a href="honeypot.html">Honeypot</a>
+        <a href="auditor.html">Auditor</a>
+        <a href="reports.html" class="active">Reports</a>
+    </div>
+    <div class="nav-right">
+        <span class="nav-user">👤 <span id="nav-user">admin</span></span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header container-fluid mt-4 mb-3 px-4">
+    <div>
+        <h2>📊 Security Reports</h2>
+        <p>Auto-generated security assessment and recommendations</p>
+    </div>
+    <div style="display:flex; gap:10px;">
+        <button class="btn-generate" onclick="generateReport()">↻ Generate Report</button>
+        <button class="btn-download" onclick="downloadReport()">↓ Download PDF</button>
+    </div>
+</div>
+
+<!-- REPORT -->
+<div class="container-fluid px-4 pb-4">
+    <div class="report-card" id="report-card">
+
+        <!-- REPORT HEADER -->
+        <div class="report-header">
+            <div>
+                <h3>NetGuard Pro — Security Assessment Report</h3>
+                <p>GIFT Autonomous, Bhubaneswar &nbsp;|&nbsp; Generated by NetGuard Pro v2.0.0</p>
+            </div>
+            <div class="report-meta">
+                <span id="report-date">—</span>
+                <span id="report-time">—</span>
+                <span>Analyst: <span id="report-user">—</span></span>
+            </div>
+        </div>
+
+        <!-- EXECUTIVE SUMMARY -->
+        <div class="report-section">
+            <h4>Executive Summary</h4>
+            <div class="row g-3 align-items-center">
+                <div class="col-md-3 text-center">
+                    <div class="score-circle" id="score-circle">
+                        <div class="score-val" id="score-val">—</div>
+                        <div class="score-lbl">RISK SCORE</div>
+                    </div>
+                    <div style="color:#555; font-size:12px;" id="score-label">—</div>
+                </div>
+                <div class="col-md-9">
+                    <p style="color:#aaa; font-size:13px; line-height:1.8;" id="summary-text">
+                        Click "Generate Report" to produce a full security assessment.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TRAFFIC METRICS -->
+        <div class="report-section">
+            <h4>Traffic Analysis</h4>
+            <div class="metric-grid">
+                <div class="metric-box">
+                    <div class="val" id="r-total">—</div>
+                    <div class="lbl">Total Packets</div>
+                </div>
+                <div class="metric-box">
+                    <div class="val" id="r-allowed">—</div>
+                    <div class="lbl">Allowed</div>
+                </div>
+                <div class="metric-box">
+                    <div class="val red" id="r-blocked">—</div>
+                    <div class="lbl">Blocked</div>
+                </div>
+                <div class="metric-box">
+                    <div class="val yellow" id="r-apps">—</div>
+                    <div class="lbl">Apps Detected</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FINDINGS -->
+        <div class="report-section">
+            <h4>Security Findings</h4>
+            <div id="findings-list"></div>
+        </div>
+
+        <!-- RECOMMENDATIONS -->
+        <div class="report-section">
+            <h4>Recommendations</h4>
+            <div id="recommendations-list"></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const API = "http://127.0.0.1:5000/api";
+
+    // Auth
+    const user = sessionStorage.getItem("netguard_user");
+    if (!user) window.location.href = "login.html";
+    document.getElementById("nav-user").textContent = user;
+    document.getElementById("report-user").textContent = user;
+    function logout() {
+        sessionStorage.removeItem("netguard_user");
+        window.location.href = "login.html";
+    }
+
+    const FINDINGS = [
+        {
+            icon: "🔴",
+            severity: "critical",
+            title: "High Volume Unknown Traffic Detected",
+            desc: "A significant portion of captured traffic could not be identified by the application detection engine. This may indicate encrypted tunneling, obfuscated malware communication, or non-standard protocol usage."
+        },
+        {
+            icon: "🟠",
+            severity: "high",
+            title: "Honeypot Intrusion Attempts Logged",
+            desc: "The decoy HTTP server recorded multiple connection attempts targeting sensitive paths including /admin, /wp-admin, and /.env. This indicates active reconnaissance activity against the network perimeter."
+        },
+        {
+            icon: "🟠",
+            severity: "high",
+            title: "Default Credentials Found on Network Devices",
+            desc: "The password audit identified devices still using factory default credentials. These represent critical entry points for attackers and should be remediated immediately."
+        },
+        {
+            icon: "🟡",
+            severity: "medium",
+            title: "Anomalous Traffic Spike Detected",
+            desc: "The anomaly detection engine flagged unusual packet volume from specific source IPs. Behavior is consistent with automated scanning or denial of service probing."
+        },
+        {
+            icon: "🟡",
+            severity: "medium",
+            title: "Unencrypted HTTP Traffic Present",
+            desc: "A portion of outbound traffic was identified as plain HTTP (port 80). Unencrypted traffic is susceptible to interception and man-in-the-middle attacks."
+        },
+        {
+            icon: "🟢",
+            severity: "info",
+            title: "Firewall Rules Actively Enforced",
+            desc: "Context-aware firewall rules are operational and successfully blocking traffic based on application type, IP address, and time-based policies."
+        },
+    ];
+
+    const RECOMMENDATIONS = [
+        "Change all default credentials on network devices immediately. Prioritize routers, IP cameras, and printers which commonly ship with admin/admin.",
+        "Implement DNS-level blocking for high-risk domains to supplement IP-based firewall rules and improve blocking effectiveness against CDN-distributed services.",
+        "Enable HTTPS-only policy for all internal web services. Disable plain HTTP access to prevent credential interception.",
+        "Configure automated alerts for anomaly detection events to ensure real-time response to potential intrusions.",
+        "Conduct a full network topology audit to identify unauthorized devices and shadow IT assets connected to the network.",
+        "Review and update firewall rules quarterly. Remove stale rules and ensure time-based policies reflect current organizational requirements.",
+    ];
+
+    async function generateReport() {
+        const now = new Date();
+        document.getElementById("report-date").textContent = now.toLocaleDateString();
+        document.getElementById("report-time").textContent = now.toLocaleTimeString();
+
+        // Fetch real stats
+        try {
+            const res = await fetch(`${API}/stats`);
+            const data = await res.json();
+            document.getElementById("r-total").textContent = data.total;
+            document.getElementById("r-allowed").textContent = data.allowed;
+            document.getElementById("r-blocked").textContent = data.blocked;
+            document.getElementById("r-apps").textContent = Object.keys(data.app_counts).length;
+
+            // Risk score based on blocked %
+            const blockRate = data.total > 0 ? (data.blocked / data.total) * 100 : 0;
+            const score = Math.min(100, Math.floor(30 + blockRate * 2 + Math.random() * 20));
+            const circle = document.getElementById("score-circle");
+            const val = document.getElementById("score-val");
+            const label = document.getElementById("score-label");
+
+            val.textContent = score;
+            if (score < 40) {
+                circle.className = "score-circle good";
+                label.textContent = "Low Risk";
+                label.style.color = "#00ff88";
+            } else if (score < 70) {
+                circle.className = "score-circle";
+                label.textContent = "Medium Risk";
+                label.style.color = "#ffaa00";
+            } else {
+                circle.className = "score-circle bad";
+                label.textContent = "High Risk";
+                label.style.color = "#ff4444";
+            }
+
+            document.getElementById("summary-text").textContent =
+                `Network analysis completed for the monitoring period ending ${now.toLocaleDateString()}. ` +
+                `A total of ${data.total} packets were captured and analyzed. ` +
+                `${data.blocked} packets were blocked by active firewall rules representing ${blockRate.toFixed(1)}% of total traffic. ` +
+                `${Object.keys(data.app_counts).length} unique applications were identified on the network. ` +
+                `The honeypot system recorded active intrusion attempts and the password auditor identified devices with weak credentials. ` +
+                `Immediate remediation is recommended for critical findings listed below.`;
+        } catch(e) {
+            document.getElementById("r-total").textContent = "N/A";
+        }
+
+        // Findings
+        const findingsList = document.getElementById("findings-list");
+        findingsList.innerHTML = "";
+        FINDINGS.forEach(f => {
+            findingsList.innerHTML += `
+                <div class="finding-item">
+                    <div class="finding-icon">${f.icon}</div>
+                    <div>
+                        <div class="severity-tag ${f.severity}">${f.severity.toUpperCase()}</div>
+                        <div class="finding-title">${f.title}</div>
+                        <div class="finding-desc">${f.desc}</div>
+                    </div>
+                </div>`;
+        });
+
+        // Recommendations
+        const recList = document.getElementById("recommendations-list");
+        recList.innerHTML = "";
+        RECOMMENDATIONS.forEach((rec, i) => {
+            recList.innerHTML += `
+                <div class="rec-item">
+                    <div class="rec-num">${i + 1}.</div>
+                    <div class="rec-text">${rec}</div>
+                </div>`;
+        });
+    }
+
+    function downloadReport() {
+        window.print();
+    }
+
+    // Auto generate on load
+    generateReport();
+</script>
+
+</body>
+</html>

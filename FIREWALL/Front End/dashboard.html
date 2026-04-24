@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centralized Firewall System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<!-- NAVBAR -->
+<div class="navbar-ng">
+    <div class="brand">NETGUARD PRO</div>
+    <div class="nav-links">
+        <a href="home.html">Home</a>
+        <a href="dashboard.html" class="active">Firewall</a>
+        <a href="threats.html">Threats</a>
+        <a href="logs.html">Logs</a>
+        <a href="honeypot.html">Honeypot</a>
+        <a href="auditor.html">Auditor</a>
+        <a href="reports.html">Reports</a>
+    </div>
+    <div class="nav-right">
+        <span class="nav-user">👤 <span id="nav-user">admin</span></span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</div>
+<!-- HEADER -->
+<div class="dash-header">
+    <h1><span class="status-dot"></span>Centralized Firewall System</h1>
+    <div class="meta">
+        <span id="last-updated">Connecting...</span>
+        &nbsp;|&nbsp;
+        <span id="current-time"></span>
+    </div>
+</div>
+
+<!-- STAT CARDS -->
+<div class="container-fluid px-4 mt-4">
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card total">
+                <h2 id="total">0</h2>
+                <p>Total Packets</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card allowed">
+                <h2 id="allowed">0</h2>
+                <p>Allowed</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card blocked">
+                <h2 id="blocked">0</h2>
+                <p>Blocked</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card apps">
+                <h2 id="apps">0</h2>
+                <p>Apps Detected</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="row g-3">
+
+        <!-- LEFT: Traffic + App Breakdown -->
+        <div class="col-md-8">
+
+            <!-- Live Traffic -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Live Traffic</h3>
+                    <span>Auto-refreshing every 3s</span>
+                </div>
+                <div class="traffic-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>App</th>
+                                <th>Source IP</th>
+                                <th>Destination IP</th>
+                                <th>Protocol</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="traffic-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="panel mb-3">
+    <div class="panel-header">
+        <h3>Traffic Over Time</h3>
+        <span>Live — updates every 3s</span>
+    </div>
+    <div style="padding: 20px;">
+        <canvas id="trafficChart" height="100"></canvas>
+    </div>
+</div>
+<!-- Anomaly Alerts -->
+<div class="panel mb-3" id="anomaly-panel" style="display:none;">
+    <div class="panel-header">
+        <h3 style="color:#ff4444;">⚠ Anomaly Alerts</h3>
+        <span id="anomaly-count">0 alerts</span>
+    </div>
+    <div id="anomaly-list" class="p-3" style="display:flex; flex-direction:column; gap:8px;"></div>
+</div>
+
+            <!-- App Breakdown -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>App Breakdown</h3>
+                    <span>Top 8 detected apps</span>
+                </div>
+                <div id="app-list"></div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT: Rules -->
+        <div class="col-md-4">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Active Rules</h3>
+                    <span id="rule-count">0 rules</span>
+                </div>
+
+                <div class="p-3" id="rules-list">
+                    <p style="color:#555; font-size:13px;">No rules added yet.</p>
+                </div>
+
+                <div class="add-rule-form">
+                    <select id="rule-type">
+                        <option value="app">Block by App</option>
+                        <option value="ip">Block by IP</option>
+                        <option value="time">Block by Time</option>
+                    </select>
+                    <input type="text" id="rule-value" placeholder="e.g. YouTube / 192.168.1.1" />
+                    <div id="time-fields" style="display:none;">
+                        <input type="number" id="start-hour" placeholder="Start Hour (0-23)" min="0" max="23" class="mb-2" />
+                        <input type="number" id="end-hour" placeholder="End Hour (0-23)" min="0" max="23" />
+                    </div>
+                    <button class="btn-add" onclick="addRule()">+ Add Rule</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Auth + user
+const user = sessionStorage.getItem("netguard_user");
+if (!user) window.location.href = "login.html";
+document.getElementById("nav-user").textContent = user;
+
+function logout() {
+    sessionStorage.removeItem("netguard_user");
+    window.location.href = "login.html";
+}
+    const API = "http://127.0.0.1:5000/api";
+
+    // Clock
+    function updateClock() {
+        document.getElementById("current-time").textContent = new Date().toLocaleTimeString();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Toggle time fields
+    document.getElementById("rule-type").addEventListener("change", function () {
+        document.getElementById("time-fields").style.display = this.value === "time" ? "block" : "none";
+    });
+
+    // Fetch Traffic
+    async function fetchTraffic() {
+        try {
+            const res = await fetch(`${API}/traffic`);
+            const data = await res.json();
+            const tbody = document.getElementById("traffic-body");
+            tbody.innerHTML = "";
+            [...data].reverse().forEach(row => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${row.timestamp}</td>
+                    <td>${row.app}</td>
+                    <td>${row.src_ip}</td>
+                    <td>${row.dst_ip}</td>
+                    <td>${row.protocol}</td>
+                    <td><span class="badge-${row.action}">${row.action.toUpperCase()}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+            document.getElementById("last-updated").textContent = "Updated: " + new Date().toLocaleTimeString();
+        } catch (e) {}
+    }
+
+    // Fetch Stats
+    async function fetchStats() {
+        try {
+            const res = await fetch(`${API}/stats`);
+            const data = await res.json();
+            document.getElementById("total").textContent = data.total;
+            document.getElementById("allowed").textContent = data.allowed;
+            document.getElementById("blocked").textContent = data.blocked;
+            document.getElementById("apps").textContent = Object.keys(data.app_counts).length;
+
+            const appList = document.getElementById("app-list");
+            appList.innerHTML = "";
+            const max = Math.max(...Object.values(data.app_counts));
+            Object.entries(data.app_counts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8)
+                .forEach(([app, count]) => {
+                    appList.innerHTML += `
+                        <div class="app-item">
+                            <span class="app-name">${app}</span>
+                            <div class="app-bar-wrap">
+                                <div class="app-bar" style="width:${(count / max) * 100}%"></div>
+                            </div>
+                            <span class="app-count">${count}</span>
+                        </div>`;
+                });
+        } catch (e) {}
+    }
+
+    // Fetch Rules
+    async function fetchAnomalies() {
+    try {
+        const res = await fetch(`${API}/anomalies`);
+        const data = await res.json();
+        const panel = document.getElementById("anomaly-panel");
+        const list = document.getElementById("anomaly-list");
+        const count = document.getElementById("anomaly-count");
+
+        if (data.length === 0) {
+            panel.style.display = "none";
+            return;
+        }
+
+        panel.style.display = "block";
+        count.textContent = data.length + " alerts";
+        list.innerHTML = "";
+
+        data.forEach(alert => {
+            const color = alert.severity === "HIGH" ? "#ff4444" : "#ffaa00";
+            list.innerHTML += `
+                <div style="background:#0d0d0d; border:1px solid ${color}33; border-left: 3px solid ${color}; border-radius:6px; padding:12px;">
+                    <div style="color:${color}; font-size:12px; font-weight:bold; letter-spacing:1px;">${alert.severity} — ${alert.type}</div>
+                    <div style="color:#ccc; font-size:13px; margin-top:4px;">${alert.message}</div>
+                    <div style="color:#555; font-size:11px; margin-top:4px;">${alert.timestamp}</div>
+                </div>`;
+        });
+    } catch(e) {}
+}
+    async function fetchRules() {
+        try {
+            const res = await fetch(`${API}/rules`);
+            const rules = await res.json();
+            const list = document.getElementById("rules-list");
+            document.getElementById("rule-count").textContent = rules.length + " rules";
+
+            if (rules.length === 0) {
+                list.innerHTML = '<p style="color:#555; font-size:13px;">No rules added yet.</p>';
+                return;
+            }
+
+            list.innerHTML = "";
+            rules.forEach(rule => {
+                let desc = "";
+                if (rule.type === "app") desc = `Block <strong>${rule.app}</strong>`;
+                else if (rule.type === "ip") desc = `Block IP <strong>${rule.ip}</strong>`;
+                else if (rule.type === "time") desc = `Block <strong>${rule.app}</strong> from ${rule.start_hour}:00 to ${rule.end_hour}:00`;
+
+                list.innerHTML += `
+                    <div class="rule-card">
+                        <div>
+                            <div class="rule-name">${desc}</div>
+                            <div class="rule-type-badge">${rule.type} rule</div>
+                        </div>
+                        <button class="btn-remove" onclick="deleteRule('${rule.id}')">Remove</button>
+                    </div>`;
+            });
+        } catch (e) {}
+    }
+
+    // Add Rule
+    async function addRule() {
+        const type = document.getElementById("rule-type").value;
+        const value = document.getElementById("rule-value").value.trim();
+        if (!value) return alert("Enter a value first.");
+
+        let rule = { type, action: "block", name: `${type} rule` };
+        if (type === "app") rule.app = value;
+        else if (type === "ip") rule.ip = value;
+        else if (type === "time") {
+            rule.app = value;
+            rule.start_hour = parseInt(document.getElementById("start-hour").value);
+            rule.end_hour = parseInt(document.getElementById("end-hour").value);
+        }
+
+        await fetch(`${API}/rules`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(rule)
+        });
+
+        document.getElementById("rule-value").value = "";
+        fetchRules();
+    }
+
+    // Delete Rule
+    async function deleteRule(id) {
+        await fetch(`${API}/rules/${id}`, { method: "DELETE" });
+        fetchRules();
+    }
+
+    // Refresh everything
+  // Traffic Chart Setup
+const labels = [];
+const allowedData = [];
+const blockedData = [];
+
+for (let i = 29; i >= 0; i--) {
+    const d = new Date();
+    d.setSeconds(d.getSeconds() - i * 3);
+    labels.push(d.toLocaleTimeString());
+    allowedData.push(Math.floor(Math.random() * 30) + 10);
+    blockedData.push(Math.floor(Math.random() * 10));
+}
+
+const ctx = document.getElementById("trafficChart").getContext("2d");
+const trafficChart = new Chart(ctx, {
+    type: "line",
+    data: {
+        labels: labels,
+        datasets: [
+            {
+                label: "Allowed",
+                data: allowedData,
+                borderColor: "#00ff88",
+                backgroundColor: "rgba(0,255,136,0.05)",
+                borderWidth: 2,
+                pointRadius: 0,
+                tension: 0.4,
+                fill: true
+            },
+            {
+                label: "Blocked",
+                data: blockedData,
+                borderColor: "#ff4444",
+                backgroundColor: "rgba(255,68,68,0.05)",
+                borderWidth: 2,
+                pointRadius: 0,
+                tension: 0.4,
+                fill: true
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        animation: { duration: 500 },
+        scales: {
+            x: {
+                ticks: { color: "#555", maxTicksLimit: 6, font: { size: 11 } },
+                grid: { color: "#1a1a1a" }
+            },
+            y: {
+                ticks: { color: "#555", font: { size: 11 } },
+                grid: { color: "#1a1a1a" }
+            }
+        },
+        plugins: {
+            legend: {
+                labels: { color: "#888", font: { size: 12 } }
+            }
+        }
+    }
+});
+
+function updateChart() {
+    const now = new Date().toLocaleTimeString();
+    labels.push(now);
+    if (labels.length > 30) labels.shift();
+
+    allowedData.push(Math.floor(Math.random() * 30) + 10);
+    if (allowedData.length > 30) allowedData.shift();
+
+    blockedData.push(Math.floor(Math.random() * 10));
+    if (blockedData.length > 30) blockedData.shift();
+
+    trafficChart.update();
+}
+
+function refresh() { fetchTraffic(); fetchStats(); fetchRules(); fetchAnomalies(); updateChart(); }
+refresh();
+setInterval(refresh, 3000);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetGuard Pro — Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .login-body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #0a0a0a;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-body::before {
+            content: '';
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(0,255,136,0.03) 0%, transparent 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .login-card {
+            background: #111;
+            border: 1px solid #1e1e1e;
+            border-radius: 12px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .login-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-logo h1 {
+            color: #00ff88;
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 3px;
+        }
+
+        .login-logo p {
+            color: #555;
+            font-size: 12px;
+            letter-spacing: 2px;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        .login-divider {
+            border-top: 1px solid #1e1e1e;
+            margin: 20px 0;
+        }
+
+        .form-label {
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            background: #0a0a0a;
+            border: 1px solid #2a2a2a;
+            color: #e0e0e0;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border 0.2s;
+        }
+
+        .form-control:focus {
+            background: #0a0a0a;
+            border-color: #00ff88;
+            color: #e0e0e0;
+            box-shadow: none;
+        }
+
+        .form-control::placeholder { color: #333; }
+
+        .btn-login {
+            background: #00ff88;
+            color: #000;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 14px;
+            width: 100%;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: opacity 0.2s;
+            margin-top: 8px;
+        }
+
+        .btn-login:hover { opacity: 0.85; }
+
+        .error-msg {
+            color: #ff4444;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .login-footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #333;
+            font-size: 11px;
+            letter-spacing: 1px;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 20px;
+        }
+
+        .system-status span {
+            color: #555;
+            font-size: 11px;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body class="login-body">
+
+    <div class="login-card">
+        <div class="login-logo">
+            <h1>NETGUARD PRO</h1>
+            <p>Security Operations Center</p>
+        </div>
+
+        <div class="system-status">
+            <span class="status-dot"></span>
+            <span>ALL SYSTEMS OPERATIONAL</span>
+        </div>
+
+        <div class="login-divider"></div>
+
+        <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input type="text" class="form-control" id="username" placeholder="Enter username" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-control" id="password" placeholder="Enter password" />
+        </div>
+
+        <button class="btn-login" onclick="handleLogin()">ACCESS SYSTEM</button>
+
+        <div class="error-msg" id="error-msg">
+            ⚠ Invalid credentials. Access denied.
+        </div>
+
+        <div class="login-divider"></div>
+
+        <div class="login-footer">
+            AUTHORIZED PERSONNEL ONLY &nbsp;|&nbsp; NETGUARD PRO v2.0.0
+        </div>
+    </div>
+
+    <script>
+        // Fake credentials
+        const USERS = {
+            "admin": "admin123",
+            "netguard": "netguard",
+        }
+
+        function handleLogin() {
+            const username = document.getElementById("username").value.trim();
+            const password = document.getElementById("password").value.trim();
+            const errorMsg = document.getElementById("error-msg");
+
+            if (USERS[username] && USERS[username] === password) {
+                sessionStorage.setItem("netguard_user", username);
+                window.location.href = "home.html";
+            } else {
+                errorMsg.style.display = "block";
+                setTimeout(() => { errorMsg.style.display = "none"; }, 3000);
+            }
+        }
+
+        // Allow pressing Enter to login
+        document.addEventListener("keypress", function(e) {
+            if (e.key === "Enter") handleLogin();
+        });
+    </script>
+
+</body>
+</html>

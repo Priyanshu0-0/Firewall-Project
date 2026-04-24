@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetGuard Pro — Threats</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .navbar-ng {
+            background: #111; border-bottom: 1px solid #1e1e1e;
+            padding: 14px 30px; display: flex;
+            justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 999;
+        }
+        .navbar-ng .brand { color: #00ff88; font-size: 16px; font-weight: bold; letter-spacing: 3px; }
+        .navbar-ng .nav-links { display: flex; gap: 6px; }
+        .navbar-ng .nav-links a {
+            color: #555; text-decoration: none; font-size: 12px;
+            letter-spacing: 1px; text-transform: uppercase;
+            padding: 6px 14px; border-radius: 4px; transition: all 0.2s;
+        }
+        .navbar-ng .nav-links a:hover { color: #e0e0e0; background: #1a1a1a; }
+        .navbar-ng .nav-links a.active { color: #00ff88; background: #0a2a1a; }
+        .navbar-ng .nav-right { display: flex; align-items: center; gap: 15px; }
+        .navbar-ng .nav-user { color: #555; font-size: 12px; }
+        .btn-logout {
+            background: #2a0a0a; color: #ff4444; border: none;
+            padding: 6px 14px; border-radius: 4px; font-size: 12px;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .btn-logout:hover { background: #3a0a0a; }
+
+        .page-header {
+            padding: 24px 30px 0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .page-header h2 { color: #fff; font-size: 20px; font-weight: bold; }
+        .page-header p { color: #555; font-size: 13px; margin: 0; }
+
+        .map-container {
+            background: #111; border: 1px solid #1e1e1e;
+            border-radius: 10px; overflow: hidden;
+            position: relative; height: 420px;
+        }
+
+        #threat-map {
+    width: 100%; height: 100%;
+    background: url('world-map.jpg') center center / cover no-repeat;
+    opacity: 1;
+}
+
+        .map-overlay {
+            position: absolute; top: 15px; right: 15px;
+            background: #0d0d0d; border: 1px solid #1e1e1e;
+            border-radius: 8px; padding: 12px 16px;
+            font-size: 12px; color: #555;
+        }
+
+        .map-overlay div { margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+        .map-overlay div:last-child { margin-bottom: 0; }
+        .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+        .threat-card {
+            background: #111; border: 1px solid #1e1e1e;
+            border-radius: 10px; padding: 20px; text-align: center;
+        }
+        .threat-card h2 { font-size: 32px; font-weight: bold; }
+        .threat-card p { color: #555; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+        .threat-card.high h2 { color: #ff4444; }
+        .threat-card.medium h2 { color: #ffaa00; }
+        .threat-card.low h2 { color: #00ff88; }
+        .threat-card.total h2 { color: #fff; }
+
+        .threat-feed-item {
+            padding: 12px 20px; border-bottom: 1px solid #141414;
+            display: flex; align-items: flex-start; gap: 12px;
+            animation: slideIn 0.4s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        .threat-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+        .threat-dot.high   { background: #ff4444; box-shadow: 0 0 6px #ff4444; }
+        .threat-dot.medium { background: #ffaa00; box-shadow: 0 0 6px #ffaa00; }
+        .threat-dot.low    { background: #00ff88; box-shadow: 0 0 6px #00ff88; }
+        .threat-text { font-size: 13px; color: #ccc; }
+        .threat-meta { font-size: 11px; color: #444; margin-top: 3px; }
+
+        .country-item {
+            display: flex; justify-content: space-between;
+            align-items: center; padding: 10px 20px;
+            border-bottom: 1px solid #141414;
+        }
+        .country-item:last-child { border-bottom: none; }
+        .country-name { font-size: 13px; color: #ccc; }
+        .country-count {
+            background: #1a1a1a; color: #555;
+            font-size: 11px; padding: 3px 10px;
+            border-radius: 20px;
+        }
+        .country-count.danger { background: #2a0a0a; color: #ff4444; }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar-ng">
+    <div class="brand">NETGUARD PRO</div>
+    <div class="nav-links">
+        <a href="home.html">Home</a>
+        <a href="dashboard.html">Firewall</a>
+        <a href="threats.html" class="active">Threats</a>
+        <a href="logs.html">Logs</a>
+        <a href="honeypot.html">Honeypot</a>
+        <a href="auditor.html">Auditor</a>
+        <a href="reports.html">Reports</a>
+    </div>
+    <div class="nav-right">
+        <span class="nav-user">👤 <span id="nav-user">admin</span></span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header container-fluid mt-4 mb-3 px-4">
+    <div>
+        <h2>🌍 Threat Intelligence</h2>
+        <p>Live geographic threat visualization and feed</p>
+    </div>
+    <span style="color:#555; font-size:12px;">Auto-updating every 4s</span>
+</div>
+
+<!-- STAT CARDS -->
+<div class="container-fluid px-4 mb-4">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="threat-card total">
+                <h2 id="t-total">0</h2>
+                <p>Total Threats</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="threat-card high">
+                <h2 id="t-high">0</h2>
+                <p>High Severity</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="threat-card medium">
+                <h2 id="t-medium">0</h2>
+                <p>Medium Severity</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="threat-card low">
+                <h2 id="t-low">0</h2>
+                <p>Low Severity</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="container-fluid px-4 pb-4">
+    <div class="row g-3">
+
+        <!-- MAP -->
+        <div class="col-md-8">
+            <div class="panel mb-3">
+                <div class="panel-header">
+                    <h3>Live Threat Map</h3>
+                    <span>Simulated geographic data</span>
+                </div>
+                <div class="map-container">
+                    <canvas id="threat-map"></canvas>
+                    <div class="map-overlay">
+                        <div><div class="legend-dot" style="background:#ff4444;"></div> High</div>
+                        <div><div class="legend-dot" style="background:#ffaa00;"></div> Medium</div>
+                        <div><div class="legend-dot" style="background:#00ff88;"></div> Low</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- THREAT FEED -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Live Threat Feed</h3>
+                    <span class="status-dot" style="width:7px;height:7px;"></span>
+                </div>
+                <div style="max-height:220px; overflow-y:auto;" id="threat-feed"></div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Top Countries -->
+        <div class="col-md-4">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Top Threat Origins</h3>
+                    <span>By country</span>
+                </div>
+                <div id="country-list"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Auth
+    const user = sessionStorage.getItem("netguard_user");
+    if (!user) window.location.href = "login.html";
+    document.getElementById("nav-user").textContent = user;
+    function logout() {
+        sessionStorage.removeItem("netguard_user");
+        window.location.href = "login.html";
+    }
+
+    // Threat data
+    const COUNTRIES = [
+        { name: "China", x: 0.72, y: 0.35, weight: 8 },
+        { name: "Russia", x: 0.60, y: 0.22, weight: 7 },
+        { name: "USA", x: 0.20, y: 0.32, weight: 5 },
+        { name: "Brazil", x: 0.28, y: 0.62, weight: 4 },
+        { name: "India", x: 0.65, y: 0.42, weight: 3 },
+        { name: "Germany", x: 0.50, y: 0.25, weight: 3 },
+        { name: "Nigeria", x: 0.48, y: 0.50, weight: 4 },
+        { name: "Iran", x: 0.60, y: 0.37, weight: 5 },
+        { name: "North Korea", x: 0.76, y: 0.30, weight: 6 },
+        { name: "Ukraine", x: 0.55, y: 0.25, weight: 4 },
+    ];
+
+    const SEVERITIES = ["high", "high", "medium", "medium", "medium", "low", "low"];
+    const THREAT_TEMPLATES = [
+        "Intrusion attempt detected from {country} [{ip}]",
+        "Port scan originating from {country} — {n} ports probed",
+        "Repeated auth failures from {country} [{ip}]",
+        "Suspicious outbound connection to {country}",
+        "Malformed packet flood from {ip} [{country}]",
+        "Known malicious IP flagged — {ip} [{country}]",
+        "Geo-IP rule triggered — {country} is restricted",
+    ];
+
+    function randomIP() {
+        return `${Math.floor(Math.random()*220)+10}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`;
+    }
+
+    let threats = [];
+    let countryCounts = {};
+    COUNTRIES.forEach(c => countryCounts[c.name] = 0);
+
+    let stats = { total: 0, high: 0, medium: 0, low: 0 };
+
+    function generateThreat() {
+        const country = COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
+        const severity = SEVERITIES[Math.floor(Math.random() * SEVERITIES.length)];
+        const template = THREAT_TEMPLATES[Math.floor(Math.random() * THREAT_TEMPLATES.length)];
+        const ip = randomIP();
+        const text = template
+            .replace("{country}", country.name)
+            .replace("{ip}", ip)
+            .replace("{n}", Math.floor(Math.random() * 1000) + 100);
+
+        return { country: country.name, severity, text, ip, time: new Date().toLocaleTimeString() };
+    }
+
+    // Canvas Map
+    const canvas = document.getElementById("threat-map");
+    const ctx = canvas.getContext("2d");
+    let dots = [];
+
+    function resizeCanvas() {
+        canvas.width = canvas.offsetWidth;
+        canvas.height = canvas.offsetHeight;
+    }
+
+    function drawMap() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Grid lines
+        ctx.strokeStyle = "#151515";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 40) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 40) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        // Country base dots
+        COUNTRIES.forEach(c => {
+            const x = c.x * canvas.width;
+            const y = c.y * canvas.height;
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fillStyle = "#1e1e1e";
+            ctx.fill();
+            ctx.strokeStyle = "#333";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        });
+
+        // Threat dots
+        dots = dots.filter(d => d.opacity > 0);
+        dots.forEach(d => {
+            const color = d.severity === "high" ? "#ff4444" : d.severity === "medium" ? "#ffaa00" : "#00ff88";
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+            ctx.fillStyle = color + Math.floor(d.opacity * 255).toString(16).padStart(2, "0");
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.radius * 2, 0, Math.PI * 2);
+            ctx.strokeStyle = color + Math.floor(d.opacity * 0.3 * 255).toString(16).padStart(2, "0");
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            d.radius += 0.3;
+            d.opacity -= 0.008;
+        });
+
+        requestAnimationFrame(drawMap);
+    }
+
+    function addThreatDot(country, severity) {
+        const c = COUNTRIES.find(c => c.name === country);
+        if (!c) return;
+        dots.push({
+            x: c.x * canvas.width + (Math.random() - 0.5) * 20,
+            y: c.y * canvas.height + (Math.random() - 0.5) * 20,
+            severity,
+            radius: 3,
+            opacity: 1
+        });
+    }
+
+    function updateFeed(threat) {
+        const feed = document.getElementById("threat-feed");
+        const item = document.createElement("div");
+        item.className = "threat-feed-item";
+        item.innerHTML = `
+            <div class="threat-dot ${threat.severity}"></div>
+            <div>
+                <div class="threat-text">${threat.text}</div>
+                <div class="threat-meta">${threat.severity.toUpperCase()} &nbsp;|&nbsp; ${threat.time}</div>
+            </div>`;
+        feed.insertBefore(item, feed.firstChild);
+        while (feed.children.length > 20) feed.removeChild(feed.lastChild);
+    }
+
+    function updateCountries() {
+        const sorted = Object.entries(countryCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+        const list = document.getElementById("country-list");
+        list.innerHTML = "";
+        sorted.forEach(([name, count]) => {
+            list.innerHTML += `
+                <div class="country-item">
+                    <span class="country-name">${name}</span>
+                    <span class="country-count ${count > 5 ? 'danger' : ''}">${count} threats</span>
+                </div>`;
+        });
+    }
+
+    function updateStats() {
+        document.getElementById("t-total").textContent = stats.total;
+        document.getElementById("t-high").textContent = stats.high;
+        document.getElementById("t-medium").textContent = stats.medium;
+        document.getElementById("t-low").textContent = stats.low;
+    }
+
+    function tick() {
+        const threat = generateThreat();
+        threats.push(threat);
+        countryCounts[threat.country]++;
+        stats.total++;
+        stats[threat.severity]++;
+
+        addThreatDot(threat.country, threat.severity);
+        updateFeed(threat);
+        updateCountries();
+        updateStats();
+    }
+
+    // Init
+    resizeCanvas();
+    drawMap();
+    for (let i = 0; i < 5; i++) tick();
+    setInterval(tick, 4000);
+</script>
+
+</body>
+</html>

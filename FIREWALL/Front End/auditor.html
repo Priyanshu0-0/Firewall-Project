@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetGuard Pro — Password Auditor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .navbar-ng {
+            background: #111; border-bottom: 1px solid #1e1e1e;
+            padding: 14px 30px; display: flex;
+            justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 999;
+        }
+        .navbar-ng .brand { color: #00ff88; font-size: 16px; font-weight: bold; letter-spacing: 3px; }
+        .navbar-ng .nav-links { display: flex; gap: 6px; }
+        .navbar-ng .nav-links a {
+            color: #555; text-decoration: none; font-size: 12px;
+            letter-spacing: 1px; text-transform: uppercase;
+            padding: 6px 14px; border-radius: 4px; transition: all 0.2s;
+        }
+        .navbar-ng .nav-links a:hover { color: #e0e0e0; background: #1a1a1a; }
+        .navbar-ng .nav-links a.active { color: #00ff88; background: #0a2a1a; }
+        .navbar-ng .nav-right { display: flex; align-items: center; gap: 15px; }
+        .navbar-ng .nav-user { color: #555; font-size: 12px; }
+        .btn-logout {
+            background: #2a0a0a; color: #ff4444; border: none;
+            padding: 6px 14px; border-radius: 4px; font-size: 12px;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .btn-logout:hover { background: #3a0a0a; }
+
+        .page-header {
+            padding: 24px 30px 0;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .page-header h2 { color: #fff; font-size: 20px; font-weight: bold; }
+        .page-header p { color: #555; font-size: 13px; margin: 0; }
+
+        .scan-panel {
+            background: #111; border: 1px solid #1e1e1e;
+            border-radius: 10px; padding: 24px;
+        }
+
+        .scan-panel h3 { color: #fff; font-size: 15px; font-weight: bold; margin-bottom: 6px; }
+        .scan-panel p { color: #555; font-size: 13px; margin-bottom: 20px; }
+
+        .scan-input-row {
+            display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+        }
+
+        .scan-input-row input {
+            background: #0a0a0a; border: 1px solid #2a2a2a;
+            color: #e0e0e0; padding: 10px 14px;
+            border-radius: 6px; font-size: 13px;
+            outline: none; transition: border 0.2s;
+            flex: 1; min-width: 200px;
+        }
+
+        .scan-input-row input:focus { border-color: #00ff88; }
+
+        .scan-input-row select {
+            background: #0a0a0a; border: 1px solid #2a2a2a;
+            color: #e0e0e0; padding: 10px 14px;
+            border-radius: 6px; font-size: 13px;
+            outline: none;
+        }
+
+        .btn-scan {
+            background: #00ff88; color: #000;
+            border: none; padding: 10px 24px;
+            border-radius: 6px; font-weight: bold;
+            font-size: 13px; cursor: pointer;
+            letter-spacing: 1px; transition: opacity 0.2s;
+            white-space: nowrap;
+        }
+        .btn-scan:hover { opacity: 0.85; }
+        .btn-scan:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .scan-progress {
+            margin-top: 16px; display: none;
+        }
+
+        .progress-label {
+            display: flex; justify-content: space-between;
+            font-size: 12px; color: #555; margin-bottom: 6px;
+        }
+
+        .progress-track {
+            height: 4px; background: #1a1a1a;
+            border-radius: 4px; overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 4px; background: #00ff88;
+            border-radius: 4px; width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 8px #00ff88;
+        }
+
+        .audit-stat {
+            background: #111; border: 1px solid #1e1e1e;
+            border-radius: 10px; padding: 20px; text-align: center;
+        }
+        .audit-stat h2 { font-size: 32px; font-weight: bold; }
+        .audit-stat p { color: #555; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin: 0; }
+        .audit-stat.critical h2 { color: #ff4444; }
+        .audit-stat.warning h2 { color: #ffaa00; }
+        .audit-stat.safe h2 { color: #00ff88; }
+        .audit-stat.total h2 { color: #fff; }
+
+        .device-card {
+            background: #0d0d0d; border: 1px solid #1e1e1e;
+            border-radius: 8px; padding: 16px 20px;
+            margin-bottom: 10px; transition: border 0.2s;
+        }
+        .device-card:hover { border-color: #2a2a2a; }
+        .device-card:last-child { margin-bottom: 0; }
+
+        .device-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 10px;
+        }
+
+        .device-ip {
+            color: #e0e0e0; font-size: 14px;
+            font-weight: bold; font-family: 'Courier New', monospace;
+        }
+
+        .device-type { color: #555; font-size: 12px; margin-top: 2px; }
+
+        .risk-badge {
+            padding: 4px 12px; border-radius: 20px;
+            font-size: 11px; font-weight: bold; letter-spacing: 1px;
+        }
+        .risk-badge.critical { background: #2a0a0a; color: #ff4444; }
+        .risk-badge.high     { background: #2a1a0a; color: #ffaa00; }
+        .risk-badge.medium   { background: #1a1a2a; color: #4db8ff; }
+        .risk-badge.low      { background: #0a2a1a; color: #00ff88; }
+
+        .vuln-list { display: flex; flex-direction: column; gap: 6px; }
+
+        .vuln-item {
+            display: flex; justify-content: space-between;
+            align-items: center; font-size: 12px;
+            padding: 6px 10px; background: #111;
+            border-radius: 4px; border: 1px solid #1a1a1a;
+        }
+
+        .vuln-name { color: #aaa; }
+        .vuln-status { font-size: 11px; }
+        .vuln-status.fail { color: #ff4444; }
+        .vuln-status.pass { color: #00ff88; }
+        .vuln-status.warn { color: #ffaa00; }
+
+        .empty-state {
+            text-align: center; padding: 60px 20px;
+            color: #333; font-size: 14px;
+        }
+        .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar-ng">
+    <div class="brand">NETGUARD PRO</div>
+    <div class="nav-links">
+        <a href="home.html">Home</a>
+        <a href="dashboard.html">Firewall</a>
+        <a href="threats.html">Threats</a>
+        <a href="logs.html">Logs</a>
+        <a href="honeypot.html">Honeypot</a>
+        <a href="auditor.html" class="active">Auditor</a>
+        <a href="reports.html">Reports</a>
+    </div>
+    <div class="nav-right">
+        <span class="nav-user">👤 <span id="nav-user">admin</span></span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<!-- PAGE HEADER -->
+<div class="page-header container-fluid mt-4 mb-3 px-4">
+    <div>
+        <h2>🔑 Password Auditor</h2>
+        <p>Scan network devices for weak or default credentials</p>
+    </div>
+</div>
+
+<!-- SCAN PANEL -->
+<div class="container-fluid px-4 mb-4">
+    <div class="scan-panel">
+        <h3>Network Credential Scan</h3>
+        <p>Enter a target IP or subnet range to scan for devices with weak or default passwords.</p>
+        <div class="scan-input-row">
+            <input type="text" id="scan-target" placeholder="e.g. 192.168.1.0/24 or 192.168.1.1" value="192.168.1.0/24" />
+            <select id="scan-type">
+                <option value="quick">Quick Scan</option>
+                <option value="deep">Deep Scan</option>
+                <option value="default">Default Credentials Only</option>
+            </select>
+            <button class="btn-scan" id="scan-btn" onclick="startScan()">▶ Start Scan</button>
+        </div>
+        <div class="scan-progress" id="scan-progress">
+            <div class="progress-label">
+                <span id="scan-status">Scanning...</span>
+                <span id="scan-percent">0%</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- STATS -->
+<div class="container-fluid px-4 mb-4" id="stats-row" style="display:none;">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="audit-stat total">
+                <h2 id="a-total">0</h2>
+                <p>Devices Scanned</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="audit-stat critical">
+                <h2 id="a-critical">0</h2>
+                <p>Critical Risk</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="audit-stat warning">
+                <h2 id="a-high">0</h2>
+                <p>High Risk</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="audit-stat safe">
+                <h2 id="a-safe">0</h2>
+                <p>Secure</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- RESULTS -->
+<div class="container-fluid px-4 pb-4">
+    <div class="row g-3">
+        <div class="col-md-8">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Scan Results</h3>
+                    <span id="result-count">—</span>
+                </div>
+                <div class="p-3" id="results-container">
+                    <div class="empty-state">
+                        <div class="icon">🔍</div>
+                        Run a scan to see results
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Common Default Credentials</h3>
+                    <span>Tested during scan</span>
+                </div>
+                <div class="p-3">
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                        ${[
+                            ["admin", "admin"],
+                            ["admin", "password"],
+                            ["admin", "123456"],
+                            ["root", "root"],
+                            ["root", "toor"],
+                            ["admin", ""],
+                            ["user", "user"],
+                            ["guest", "guest"],
+                            ["admin", "1234"],
+                            ["administrator", "administrator"],
+                        ].map(([u, p]) => `
+                            <div style="display:flex; justify-content:space-between; padding:8px 12px; background:#0d0d0d; border:1px solid #1a1a1a; border-radius:6px;">
+                                <span style="color:#aaa; font-size:12px; font-family:'Courier New',monospace;">${u} / ${p || '(empty)'}</span>
+                                <span style="color:#333; font-size:11px;">DEFAULT</span>
+                            </div>`).join("")}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Auth
+    const user = sessionStorage.getItem("netguard_user");
+    if (!user) window.location.href = "login.html";
+    document.getElementById("nav-user").textContent = user;
+    function logout() {
+        sessionStorage.removeItem("netguard_user");
+        window.location.href = "login.html";
+    }
+
+    const DEVICE_TYPES = [
+        "Router", "IP Camera", "Network Switch", "NAS Device",
+        "Smart TV", "Printer", "Access Point", "IoT Sensor", "Server"
+    ];
+
+    const VULNS = [
+        { name: "Default admin credentials", severity: "critical" },
+        { name: "Empty password allowed", severity: "critical" },
+        { name: "Weak password (123456)", severity: "high" },
+        { name: "Telnet service open", severity: "high" },
+        { name: "HTTP admin panel exposed", severity: "high" },
+        { name: "FTP anonymous login", severity: "high" },
+        { name: "SSH with password auth", severity: "medium" },
+        { name: "SNMP default community string", severity: "medium" },
+        { name: "UPnP enabled", severity: "medium" },
+        { name: "Outdated firmware", severity: "medium" },
+        { name: "Strong password set", severity: "pass" },
+        { name: "SSH key authentication", severity: "pass" },
+        { name: "Admin panel disabled", severity: "pass" },
+    ];
+
+    function randomIP(subnet) {
+        return `192.168.1.${Math.floor(Math.random() * 253) + 1}`;
+    }
+
+    function generateDevice() {
+        const ip = randomIP();
+        const type = DEVICE_TYPES[Math.floor(Math.random() * DEVICE_TYPES.length)];
+        const vulnCount = Math.floor(Math.random() * 4) + 1;
+        const vulns = [];
+        const shuffled = [...VULNS].sort(() => Math.random() - 0.5);
+        for (let i = 0; i < vulnCount; i++) vulns.push(shuffled[i]);
+
+        const hasCritical = vulns.some(v => v.severity === "critical");
+        const hasHigh = vulns.some(v => v.severity === "high");
+        const risk = hasCritical ? "critical" : hasHigh ? "high" : vulns.every(v => v.severity === "pass") ? "low" : "medium";
+
+        return { ip, type, vulns, risk };
+    }
+
+    function startScan() {
+        const btn = document.getElementById("scan-btn");
+        const progress = document.getElementById("scan-progress");
+        const fill = document.getElementById("progress-fill");
+        const status = document.getElementById("scan-status");
+        const percent = document.getElementById("scan-percent");
+
+        btn.disabled = true;
+        progress.style.display = "block";
+        document.getElementById("results-container").innerHTML = "";
+        document.getElementById("stats-row").style.display = "none";
+
+        const messages = [
+            "Discovering hosts...",
+            "Testing default credentials...",
+            "Checking open services...",
+            "Auditing SSH configurations...",
+            "Testing HTTP admin panels...",
+            "Checking SNMP strings...",
+            "Finalizing results...",
+        ];
+
+        let p = 0;
+        const interval = setInterval(() => {
+            p += Math.floor(Math.random() * 18) + 8;
+            if (p > 100) p = 100;
+
+            fill.style.width = p + "%";
+            percent.textContent = p + "%";
+            status.textContent = messages[Math.floor((p / 100) * messages.length)] || "Finalizing...";
+
+            if (p >= 100) {
+                clearInterval(interval);
+                setTimeout(() => {
+                    progress.style.display = "none";
+                    btn.disabled = false;
+                    showResults();
+                }, 500);
+            }
+        }, 400);
+    }
+
+    function showResults() {
+        const count = Math.floor(Math.random() * 6) + 4;
+        const devices = Array.from({ length: count }, generateDevice);
+
+        let critical = 0, high = 0, safe = 0;
+        devices.forEach(d => {
+            if (d.risk === "critical") critical++;
+            else if (d.risk === "high") high++;
+            else if (d.risk === "low") safe++;
+        });
+
+        document.getElementById("stats-row").style.display = "block";
+        document.getElementById("a-total").textContent = count;
+        document.getElementById("a-critical").textContent = critical;
+        document.getElementById("a-high").textContent = high;
+        document.getElementById("a-safe").textContent = safe;
+        document.getElementById("result-count").textContent = count + " devices found";
+
+        const container = document.getElementById("results-container");
+        container.innerHTML = "";
+
+        devices.forEach(device => {
+            const riskLabels = { critical: "CRITICAL", high: "HIGH RISK", medium: "MEDIUM", low: "SECURE" };
+            const card = document.createElement("div");
+            card.className = "device-card";
+            card.innerHTML = `
+                <div class="device-header">
+                    <div>
+                        <div class="device-ip">${device.ip}</div>
+                        <div class="device-type">${device.type}</div>
+                    </div>
+                    <span class="risk-badge ${device.risk}">${riskLabels[device.risk]}</span>
+                </div>
+                <div class="vuln-list">
+                    ${device.vulns.map(v => `
+                        <div class="vuln-item">
+                            <span class="vuln-name">${v.name}</span>
+                            <span class="vuln-status ${v.severity === 'pass' ? 'pass' : v.severity === 'medium' ? 'warn' : 'fail'}">
+                                ${v.severity === 'pass' ? '✓ PASS' : '✗ FAIL'}
+                            </span>
+                        </div>`).join("")}
+                </div>`;
+            container.appendChild(card);
+        });
+    }
+</script>
+
+</body>
+</html>

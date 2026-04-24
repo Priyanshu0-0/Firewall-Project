@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netguard Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="boot-body">
+
+    <div class="boot-container">
+        <div class="boot-header">
+            <span class="boot-bracket">[</span>
+            <span class="boot-title">NETGUARD PRO+</span>
+            <span class="boot-bracket">]</span>
+        </div>
+        <div class="boot-sub">v2.0.0 &nbsp;|&nbsp; SECURITY OPERATIONS CENTER &nbsp;|&nbsp; ALL RIGHTS RESERVED</div>
+
+        <div class="boot-divider"></div>
+
+        <div class="boot-log" id="boot-log"></div>
+
+        <div class="boot-divider"></div>
+
+        <div class="boot-footer">
+            <span id="boot-status">INITIALIZING...</span>
+            <div class="boot-progress-wrap">
+                <div class="boot-progress-bar" id="boot-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const lines = [
+            { text: "Initializing Firewall Engine...", delay: 300 },
+            { text: "Loading Context Rules...", delay: 800 },
+            { text: "Checking Network Interfaces...", delay: 1400 },
+            { text: "Connecting to Central Node...", delay: 2000 },
+            { text: "Starting Packet Capture Engine...", delay: 2600 },
+            { text: "Detecting Active Threats...", delay: 3200 },
+            { text: "Mounting Dashboard Components...", delay: 3800 },
+            { text: "All Systems Operational.", delay: 4400 },
+        ];
+
+        const log = document.getElementById("boot-log");
+        const bar = document.getElementById("boot-bar");
+        const status = document.getElementById("boot-status");
+
+        lines.forEach((line, i) => {
+            setTimeout(() => {
+                const p = document.createElement("p");
+                p.classList.add("boot-line");
+                p.innerHTML = `<span class="boot-arrow">&gt;</span> ${line.text}`;
+                log.appendChild(p);
+                log.scrollTop = log.scrollHeight;
+
+                const progress = Math.round(((i + 1) / lines.length) * 100);
+                bar.style.width = progress + "%";
+                status.textContent = progress < 100 ? `LOADING... ${progress}%` : "SYSTEM READY";
+            }, line.delay);
+        });
+
+        setTimeout(() => {
+            document.querySelector(".boot-container").style.opacity = "0";
+            document.querySelector(".boot-container").style.transition = "opacity 0.8s ease";
+            setTimeout(() => { window.location.href = "login.html"; }, 800);
+        }, 5000);
+    </script>
+
+</body>
+</html>
